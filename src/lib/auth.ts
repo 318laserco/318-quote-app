@@ -9,7 +9,26 @@ export const SESSION_TTL_MS = 12 * 60 * 60 * 1000; // one working day
 const MAX_FAILURES = 8;
 const FAILURE_WINDOW_MS = 15 * 60 * 1000;
 
-export type CurrentUser = { id: number; email: string; name: string; role: Role; mustChangePassword: boolean };
+export type CurrentUser = { id: number; email: string; name: string; role: Role; mustChangePassword: boolean; viaAccess?: boolean };
+
+export function authMode(env: Env): "access" | "password" {
+  return env.AUTH_MODE === "password" ? "password" : "access";
+}
+
+/**
+ * Access mode: the person was already let in by Cloudflare Access. They get a team row (owner by default,
+ * so the audit log and "changed by" columns name them) but no password; a deactivated row is still refused.
+ */
+export async function userForAccessEmail(env: Env, email: string): Promise<CurrentUser | null> {
+  const now = Date.now();
+  const inserted = await env.DB.prepare(
+    "INSERT INTO users (email, name, role, password_hash, active, must_change_password, created_at, updated_at) VALUES (?, ?, 'owner', '!access-only', 1, 0, ?, ?) ON CONFLICT(email) DO NOTHING",
+  ).bind(email, email.split("@")[0] ?? email, now, now).run();
+  const row = await env.DB.prepare("SELECT id, email, name, role, active FROM users WHERE email = ?").bind(email).first<{ id: number; email: string; name: string; role: Role; active: number }>();
+  if (!row || row.active !== 1) return null;
+  if (inserted.meta.changes) await audit(env, { userId: row.id, label: email }, "user.first_access", "user", String(row.id));
+  return { id: row.id, email: row.email, name: row.name, role: row.role, mustChangePassword: false, viaAccess: true };
+}
 
 export function actorFor(user: CurrentUser): Actor {
   return { userId: user.id, label: user.email };

@@ -37,7 +37,8 @@ Use `npm run cf -- ...` (loads `.env.cloudflare`, gitignored) for anything touch
 
 - `src/index.tsx`: app entry, middleware order, error handler.
 - `src/middleware.ts`: security headers, same-origin POST check, sign-in, permission guards.
-- `src/lib/auth.ts`, `passwords.ts`: sessions, sign-in, rate limit, first-owner bootstrap.
+- `src/lib/access.ts`: Cloudflare Access JWT verification (default sign-in, `AUTH_MODE=access`; fails closed).
+- `src/lib/auth.ts`, `passwords.ts`: password mode sessions, sign-in, rate limit, first-owner bootstrap.
 - `src/lib/permissions.ts`: roles and the permission matrix.
 - `src/lib/secrets.ts`: AES-GCM encrypted API keys (`getSecret` is server-only).
 - `src/lib/settings.ts`: typed settings (zod), defaults, product and reply categories.

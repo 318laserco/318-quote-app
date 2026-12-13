@@ -2,8 +2,9 @@ import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import type { AppContext, AppEnv } from "../app-types";
 import { formText, noticeFrom } from "../app-types";
-import { changeOwnPassword, endSession, SESSION_COOKIE, SESSION_TTL_MS, signIn } from "../lib/auth";
+import { authMode, changeOwnPassword, endSession, SESSION_COOKIE, SESSION_TTL_MS, signIn } from "../lib/auth";
 import { MIN_PASSWORD_LENGTH } from "../lib/passwords";
+import { passwordModeOnly } from "../middleware";
 import { Notice, Page } from "../views/layout";
 
 export const authRoutes = new Hono<AppEnv>();
@@ -27,9 +28,10 @@ function LoginForm({ error, email }: { error?: string; email?: string }) {
   );
 }
 
-authRoutes.get("/login", (c) => c.html(<LoginForm />));
+authRoutes.get("/login", (c) => (authMode(c.env) === "access" ? c.redirect("/", 303) : c.html(<LoginForm />)));
 
 authRoutes.post("/login", async (c) => {
+  if (authMode(c.env) === "access") return c.notFound();
   const form = await formText(c);
   const ip = c.req.header("cf-connecting-ip") ?? "unknown";
   const result = await signIn(c.env, form.email ?? "", form.password ?? "", ip);
@@ -39,6 +41,7 @@ authRoutes.post("/login", async (c) => {
 });
 
 authRoutes.post("/logout", async (c) => {
+  if (authMode(c.env) === "access") return c.redirect("/cdn-cgi/access/logout", 303);
   await endSession(c.env, getCookie(c, SESSION_COOKIE));
   deleteCookie(c, SESSION_COOKIE, { path: "/", secure: true });
   return c.redirect("/login", 303);
@@ -63,6 +66,7 @@ function PasswordForm({ c, error }: { c: AppContext; error?: string }) {
   );
 }
 
+authRoutes.use("/account/password", passwordModeOnly);
 authRoutes.get("/account/password", (c) => c.html(<PasswordForm c={c} />));
 
 authRoutes.post("/account/password", async (c) => {

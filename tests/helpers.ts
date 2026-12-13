@@ -20,6 +20,7 @@ export async function createTestEnv() {
   const proxy = await getPlatformProxy<Env>({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
   const env: Env = {
     ...proxy.env,
+    AUTH_MODE: "password",
     SECRETS_MASTER_KEY: randomBytes(32).toString("base64"),
     INITIAL_OWNER_EMAIL: OWNER_EMAIL,
     INITIAL_OWNER_PASSWORD: OWNER_PASSWORD,

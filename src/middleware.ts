@@ -1,7 +1,8 @@
 import { createMiddleware } from "hono/factory";
 import { getCookie } from "hono/cookie";
 import type { AppEnv } from "./app-types";
-import { SESSION_COOKIE, userForSession } from "./lib/auth";
+import { accessConfigured, verifyAccessToken } from "./lib/access";
+import { authMode, SESSION_COOKIE, userForAccessEmail, userForSession, type CurrentUser } from "./lib/auth";
 import { can, type Permission } from "./lib/permissions";
 import { getSettings } from "./lib/settings";
 
@@ -31,8 +32,18 @@ const PUBLIC_PATHS = new Set(["/login", "/health", "/app.css"]);
 
 export const requireSignIn = createMiddleware<AppEnv>(async (c, next) => {
   if (PUBLIC_PATHS.has(c.req.path)) return next();
-  const user = await userForSession(c.env, getCookie(c, SESSION_COOKIE));
-  if (!user) return c.req.method === "GET" ? c.redirect("/login", 303) : c.text("Please sign in again.", 401);
+  let user: CurrentUser | null;
+  if (authMode(c.env) === "access") {
+    // Fail closed: without Access settings nobody gets in.
+    if (!accessConfigured(c.env)) return c.text("Sign-in isn't configured yet (Cloudflare Access settings are missing).", 503);
+    const email = await verifyAccessToken(c.env, c.req.header("cf-access-jwt-assertion") ?? getCookie(c, "CF_Authorization"));
+    if (!email) return c.text("Open this app through its Cloudflare Access link to sign in.", 403);
+    user = await userForAccessEmail(c.env, email);
+    if (!user) return c.text("Your access to this app has been turned off.", 403);
+  } else {
+    user = await userForSession(c.env, getCookie(c, SESSION_COOKIE));
+    if (!user) return c.req.method === "GET" ? c.redirect("/login", 303) : c.text("Please sign in again.", 401);
+  }
   if (user.mustChangePassword && c.req.path !== "/account/password" && c.req.path !== "/logout") return c.redirect("/account/password", 303);
   c.set("user", user);
   c.set("timeZone", (await getSettings(c.env, "general")).timezone);
@@ -45,3 +56,9 @@ export function requirePermission(permission: Permission) {
     await next();
   });
 }
+
+/** Pages that only exist when the app manages its own passwords. */
+export const passwordModeOnly = createMiddleware<AppEnv>(async (c, next) => {
+  if (authMode(c.env) !== "password") return c.notFound();
+  await next();
+});

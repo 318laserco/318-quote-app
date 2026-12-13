@@ -7,7 +7,12 @@
   "workers_dev": true,
   "observability": { "enabled": true },
   "vars": {
-    "APP_ENV": "production"
+    "APP_ENV": "production",
+    // Cloudflare Access protects the app; anyone it lets in is treated as an owner. Set "password" to use the app's own employee accounts.
+    "AUTH_MODE": "access",
+    // Filled in after the Access application is created (Zero Trust > Access > Applications).
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
   },
   "d1_databases": [
     {

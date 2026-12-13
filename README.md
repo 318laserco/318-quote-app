@@ -10,13 +10,16 @@ Design doc: https://claude.ai/artifact/FcDRJftLf3rUeqz7Lm2DMN
 
 **Phase 0 (foundations) is built and tested locally. Nothing is deployed.**
 
-- Employee sign-in with owner, manager and staff roles (PBKDF2 passwords, hashed session tokens,
-  12-hour sessions, sign-in rate limiting, forced password change on first sign-in).
+- Sign-in through Cloudflare Access (default, `AUTH_MODE = "access"`): only emails listed in the Access
+  policy get in, with a one-time email code. The Worker verifies Access's signed token on every request
+  and refuses everyone if Access isn't configured. Everyone let in is an owner for now.
+- The app's own employee accounts (owner, manager, staff) are kept behind `AUTH_MODE = "password"`
+  (PBKDF2 passwords, hashed session tokens, rate limiting, forced password change).
 - Encrypted storage for supplier API keys (AES-256-GCM, write-only in the dashboard).
 - Append-only audit log (enforced by database triggers) and an error log with "mark resolved".
 - Settings screens: team, suppliers, profit margins, AI instructions, automatic replies (all off;
   pricing, wholesale, complaint and refund replies can never be automatic), business details.
-- 31 automated tests against a real local D1 database.
+- 36 automated tests against a real local D1 database.
 
 Phase 1 adds the Microsoft 365 inbox connection (drafts only), the quote engine built on the Price
 Sheet's existing pricing, and live S&S stock checks.
@@ -37,8 +40,9 @@ npm run cf:build          # bundle without deploying
 1. Confirm the account: `npm run cf:whoami` must list only the 318 account.
 2. `npm run cf -- d1 create 318-quote-app`, then put the returned id in `wrangler.jsonc`.
 3. `npm run cf -- d1 migrations apply 318-quote-app --remote`.
-4. Set the Worker secrets: `SECRETS_MASTER_KEY` (32 random bytes, base64), `INITIAL_OWNER_EMAIL`,
-   `INITIAL_OWNER_PASSWORD`, each with `npm run cf -- secret put NAME`.
-5. `npm run cf -- deploy`, sign in as the owner, change the password, then delete the two
-   `INITIAL_OWNER_*` secrets.
-6. Add the workers.dev URL to the hub dashboard with its "add link" button.
+4. Set the Worker secret `SECRETS_MASTER_KEY` (32 random bytes, base64) with `npm run cf -- secret put SECRETS_MASTER_KEY`.
+5. `npm run cf -- deploy`. Until step 6 is done the app answers 503 to everyone.
+6. In Cloudflare Zero Trust, add a self-hosted Access application for the workers.dev hostname with an
+   Allow policy listing the owners' emails (login method: one-time PIN). Put the team domain and the
+   application's AUD tag in `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in `wrangler.jsonc`, then deploy again.
+7. Add the workers.dev URL to the hub dashboard with its "add link" button.

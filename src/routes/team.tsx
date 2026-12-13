@@ -5,12 +5,12 @@ import { actorFor } from "../lib/auth";
 import { MIN_PASSWORD_LENGTH } from "../lib/passwords";
 import { ROLE_LABELS, ROLES } from "../lib/permissions";
 import { addMember, changeRole, listTeam, resetPassword, setActive, TeamError } from "../lib/team";
-import { requirePermission } from "../middleware";
+import { passwordModeOnly, requirePermission } from "../middleware";
 import { formatTime, Notice, Page } from "../views/layout";
 
 export const teamRoutes = new Hono<AppEnv>();
-teamRoutes.use("/settings/team", requirePermission("team.manage"));
-teamRoutes.use("/settings/team/*", requirePermission("team.manage"));
+teamRoutes.use("/settings/team", passwordModeOnly, requirePermission("team.manage"));
+teamRoutes.use("/settings/team/*", passwordModeOnly, requirePermission("team.manage"));
 
 async function render(c: AppContext, error?: string) {
   const user = c.get("user");

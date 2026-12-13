@@ -46,7 +46,7 @@ export function Page({ title, user, path, children }: { title: string; user: Cur
           {user && (
             <form method="post" action="/logout">
               <span>{user.name} · {ROLE_LABELS[user.role]} </span>
-              <a href="/account/password" style="margin:0 12px">Password</a>
+              {!user.viaAccess && <a href="/account/password" style="margin:0 12px">Password</a>}
               <button class="secondary" style="margin:0">Sign out</button>
             </form>
           )}
@@ -55,7 +55,7 @@ export function Page({ title, user, path, children }: { title: string; user: Cur
           <div class="shell">
             <nav class="side" aria-label="Main">
               {NAV.map((group) => {
-                const items = group.items.filter((item) => can(user.role, item.permission));
+                const items = group.items.filter((item) => can(user.role, item.permission) && !(user.viaAccess && item.href === "/settings/team"));
                 if (!items.length) return null;
                 return (
                   <>

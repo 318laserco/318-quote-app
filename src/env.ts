@@ -1,6 +1,15 @@
 export interface Env {
   DB: D1Database;
   APP_ENV?: string;
+  /**
+   * "access" (default): Cloudflare Access controls who can open the app; anyone it lets through is an owner.
+   * "password": the app's own employee accounts and roles.
+   */
+  AUTH_MODE?: string;
+  /** Cloudflare Access team domain, for example 318laser.cloudflareaccess.com. */
+  ACCESS_TEAM_DOMAIN?: string;
+  /** Application Audience (AUD) tag of the Access application protecting this Worker. */
+  ACCESS_AUD?: string;
   /** Email of the first owner. Used only while the users table is empty. */
   INITIAL_OWNER_EMAIL?: string;
   /** Password of the first owner. Used only while the users table is empty; rotate after first sign-in. */
