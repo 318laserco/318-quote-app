@@ -63,6 +63,16 @@ async function render(c: AppContext, error?: string) {
         <p class="hint">Used only to read a customer's email into a quote request. Without it, employees fill in the items by hand.</p>
         <SecretTable secrets={all.filter((s) => s.name === "ANTHROPIC_API_KEY")} editable={editable} tz={tz} />
       </div>
+      <div class="card">
+        <h2>Microsoft 365 (email inbox)</h2>
+        <p class="hint">From the Entra app registration. The app only reads the inbox to draft quotes; it can't send, move or delete mail.</p>
+        <SecretTable secrets={all.filter((s) => s.name.startsWith("MS_"))} editable={editable} tz={tz} />
+      </div>
+      <div class="card">
+        <h2>Facebook Messenger</h2>
+        <p class="hint">From the Meta app. The app secret checks that messages really come from Facebook; the page token is used only to look up a customer's name.</p>
+        <SecretTable secrets={all.filter((s) => s.name.startsWith("META_"))} editable={editable} tz={tz} />
+      </div>
     </Page>,
     error ? 400 : 200,
   );

@@ -5,15 +5,14 @@ import { audit } from "../lib/audit";
 import { actorFor } from "../lib/auth";
 import { logError } from "../lib/errors";
 import { can } from "../lib/permissions";
-import { loadPricingSettings } from "../lib/pricing/price-sheet";
 import { getSecret } from "../lib/secrets";
 import { getSettings } from "../lib/settings";
-import { composeDraft } from "../lib/quotes/draft";
-import { bandLabel, priceQuote, type QuoteItem, type QuoteRequest } from "../lib/quotes/engine";
+import { bandLabel, type QuoteItem, type QuoteRequest } from "../lib/quotes/engine";
 import { extractQuoteRequest, type ExtractedRequest } from "../lib/quotes/extract";
 import { formatSizeBreakdown, parseSizeBreakdown, SizeParseError } from "../lib/quotes/sizes";
-import { createDraft, decideDraft, DraftDecidedError, getDraft, listDrafts, updateDraftText, type DraftStatus } from "../lib/quotes/store";
-import { lookupStyleColor, ssCredentials } from "../lib/suppliers/ss-activewear";
+import { draftQuote } from "../lib/quotes/service";
+import { decideDraft, DraftDecidedError, getDraft, listDrafts, updateDraftText, type DraftStatus } from "../lib/quotes/store";
+import { getInbound } from "../lib/inbox/messages";
 import { requirePermission } from "../middleware";
 import { formatTime, Notice, Page } from "../views/layout";
 
@@ -22,6 +21,8 @@ quoteRoutes.use("/quotes", requirePermission("inbox.work"));
 quoteRoutes.use("/quotes/*", requirePermission("inbox.work"));
 
 const ITEM_ROWS = 6;
+const CHANNEL_LABEL = { manual: "Entered by hand", email: "Email", messenger: "Facebook Messenger", sms: "Text message (Google Voice)" } as const;
+const SEND_FROM = { manual: "Outlook or wherever the customer asked", email: "Outlook", messenger: "Messenger", sms: "Google Voice" } as const;
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
 type ItemForm = { kind: string; description: string; brand: string; style: string; color: string; locations: string; sizes: string; quantity: string };
@@ -187,7 +188,18 @@ async function newQuotePage(c: AppContext, form: FormState, error?: string, stat
   );
 }
 
-quoteRoutes.get("/quotes/new", (c) => newQuotePage(c, blankForm()));
+quoteRoutes.get("/quotes/new", async (c) => {
+  const form = blankForm();
+  const inboundId = Number(c.req.query("inbound"));
+  const m = Number.isInteger(inboundId) && inboundId > 0 ? await getInbound(c.env, inboundId) : null;
+  if (m) {
+    form.customerName = m.senderName;
+    form.customerEmail = m.channel === "email" ? m.senderAddress : "";
+    form.subject = m.subject;
+    form.message = m.body;
+  }
+  return newQuotePage(c, form);
+});
 
 quoteRoutes.post("/quotes/new", async (c) => {
   const raw = await formText(c);
@@ -219,24 +231,17 @@ quoteRoutes.post("/quotes/new", async (c) => {
     throw error;
   }
 
-  const [pricing, creds, ai, margins, replies] = await Promise.all([
-    loadPricingSettings(c.env),
-    ssCredentials(c.env).catch(() => null),
-    getSettings(c.env, "ai"),
-    getSettings(c.env, "margins"),
-    getSettings(c.env, "quoteReplies"),
-  ]);
-  const result = await priceQuote(request, {
-    pricing,
-    reviewAboveQuantity: ai.flagForReviewAboveQuantity,
-    minimumMarginPercent: margins.minimumMarginPercent,
-    lookup: async (item) => {
-      if (!creds) return { found: false, reason: "S&S keys aren't saved, so cost and stock can't be checked." };
-      return lookupStyleColor(creds, item.brand, item.style, item.color);
-    },
+  const id = await draftQuote(c.env, actor, {
+    channel: "manual",
+    sourceLink: "",
+    customerName: form.customerName,
+    customerEmail: form.customerEmail,
+    subject: form.subject,
+    customerMessage: form.message,
+    request,
+    questions: form.questions.split("\n"),
+    askedAboutTurnaround: form.turnaround,
   });
-  const draftText = composeDraft({ customerName: form.customerName, result, questions: form.questions.split("\n"), askedAboutTurnaround: form.turnaround }, replies);
-  const id = await createDraft(c.env, actor, { customerName: form.customerName, customerEmail: form.customerEmail, subject: form.subject, customerMessage: form.message, request, result, draftText });
   return c.redirect(`/quotes/${id}`, 303);
 });
 
@@ -296,7 +301,12 @@ async function draftPage(c: AppContext, id: number, error?: string, status = 200
       </div>
       <div class="card">
         <h2>Reply draft</h2>
-        {draft.customerEmail && <p class="hint">To: {draft.customerEmail}{draft.subject ? ` · Re: ${draft.subject}` : ""}</p>}
+        <p class="hint">
+          {`${CHANNEL_LABEL[draft.channel]}`}
+          {draft.customerEmail && ` · To: ${draft.customerEmail}`}
+          {draft.subject && ` · ${draft.channel === "email" ? "Re: " : ""}${draft.subject}`}
+          {draft.sourceLink && <> · <a href={draft.sourceLink} rel="noopener noreferrer" target="_blank">Open the original</a></>}
+        </p>
         <form method="post" action={`/quotes/${draft.id}/text`}>
           <textarea name="text" maxlength={20000} disabled={decided} aria-label="Reply draft" style="min-height:320px">{draft.draftText}</textarea>
           {!decided && <button class="secondary">Save changes</button>}
@@ -312,7 +322,7 @@ async function draftPage(c: AppContext, id: number, error?: string, status = 200
             </form>
           </>
         )}
-        <p class="hint">Approving marks the reply as ready to send. Sending from this app comes with the Microsoft 365 connection; until then, copy the approved text into Outlook.</p>
+        <p class="hint">Approving marks the reply as ready to send. Nothing is sent from this app: copy the approved text into {SEND_FROM[draft.channel]}.</p>
       </div>
       {draft.customerMessage && (
         <div class="card">

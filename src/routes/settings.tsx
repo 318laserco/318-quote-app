@@ -4,6 +4,7 @@ import { formText, noticeFrom, redirectWithNotice } from "../app-types";
 import { actorFor } from "../lib/auth";
 import { can, type Permission } from "../lib/permissions";
 import { getSettings, PRODUCT_CATEGORIES, REPLY_CATEGORIES, saveSettings, SettingsError, type ProductCategory, type ReplyCategory, type SettingsKey } from "../lib/settings";
+import { getState, setState } from "../lib/inbox/sync-state";
 import { requirePermission } from "../middleware";
 import { Notice, Page } from "../views/layout";
 
@@ -110,6 +111,60 @@ savable("/settings/quote-replies", "quoteReplies", "margins.manage", (f) => ({
   turnaroundSentence: f.turnaroundSentence ?? "",
   salesTaxPercent: f.salesTaxPercent?.trim() ? f.salesTaxPercent.trim() : null,
 }), quoteRepliesPage);
+
+/* ---------- Automatic drafting (owner) ---------- */
+
+async function automationPage(c: AppContext, error?: string) {
+  const s = await getSettings(c.env, "automation");
+  const locked = disabledUnless(c, "autoreply.manage");
+  const webhook = `${new URL(c.req.url).origin}/webhooks/messenger`;
+  return c.html(
+    <Page title="Automatic drafting" user={c.get("user")} path="/settings/automation">
+      <h1>Automatic drafting</h1>
+      <p class="lead">When it's on, new customer emails, Google Voice texts (forwarded by email) and Messenger messages are read every minute and turned into quote drafts. Nothing is ever sent: every draft waits in Quote drafts for someone to approve it.</p>
+      <Notice kind="ok" text={noticeFrom(c)} />
+      <Notice kind="error" text={error} />
+      {locked && <Notice kind="warn" text="Only an owner can change these." />}
+      <form method="post" action="/settings/automation" class="card">
+        <fieldset disabled={locked} style="border:0;padding:0;margin:0">
+          <label><input type="checkbox" name="emailEnabled" checked={s.emailEnabled} /> Draft quotes from new emails and Google Voice texts</label>
+          <label for="mailbox">Mailbox to read <span class="hint">only mail that arrives after you turn this on is read</span></label>
+          <input id="mailbox" name="mailbox" type="email" maxlength={320} value={s.mailbox} />
+          <label><input type="checkbox" name="messengerEnabled" checked={s.messengerEnabled} /> Draft quotes from Facebook Messenger</label>
+          <label for="dailyAiLimit">Most messages the AI may read in 24 hours <span class="hint">a safety limit on cost if a flood of spam arrives</span></label>
+          <input id="dailyAiLimit" name="dailyAiLimit" type="number" min="1" max="5000" step="1" value={s.dailyAiLimit} />
+          <button>Save automatic drafting</button>
+        </fieldset>
+      </form>
+      <div class="card">
+        <h2>Messenger webhook</h2>
+        <p class="hint">In the Meta app's Messenger settings, use this callback URL and the same verify token you saved under Suppliers and API keys.</p>
+        <pre>{webhook}</pre>
+      </div>
+    </Page>,
+    error ? 400 : 200,
+  );
+}
+
+settingsRoutes.get("/settings/automation", requirePermission("settings.view"), (c) => automationPage(c));
+settingsRoutes.post("/settings/automation", requirePermission("autoreply.manage"), async (c) => {
+  const f = await formText(c);
+  let saved;
+  try {
+    saved = await saveSettings(c.env, actorFor(c.get("user")), "automation", {
+      emailEnabled: f.emailEnabled === "on",
+      mailbox: (f.mailbox ?? "").trim(),
+      messengerEnabled: f.messengerEnabled === "on",
+      dailyAiLimit: f.dailyAiLimit ?? "",
+    });
+  } catch (error) {
+    if (error instanceof SettingsError) return automationPage(c, error.message);
+    throw error;
+  }
+  // Reading starts from the moment email drafting is turned on; older mail is left alone.
+  if (saved.emailEnabled && !(await getState(c.env, "email.since"))) await setState(c.env, "email.since", String(Date.now()));
+  return redirectWithNotice(c, "/settings/automation", "saved");
+});
 
 /* ---------- AI instructions (owner or manager) ---------- */
 

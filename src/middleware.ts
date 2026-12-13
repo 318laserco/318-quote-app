@@ -18,7 +18,8 @@ export const securityHeaders = createMiddleware<AppEnv>(async (c, next) => {
 
 /** Rejects cross-site form posts. Browsers always send Origin or Sec-Fetch-Site on POST. */
 export const sameOriginPosts = createMiddleware<AppEnv>(async (c, next) => {
-  if (c.req.method !== "GET" && c.req.method !== "HEAD") {
+  // Webhooks come from other servers, not browsers; they are checked by signature instead.
+  if (c.req.method !== "GET" && c.req.method !== "HEAD" && !c.req.path.startsWith("/webhooks/")) {
     const origin = c.req.header("origin");
     const site = c.req.header("sec-fetch-site");
     const expected = new URL(c.req.url).origin;
