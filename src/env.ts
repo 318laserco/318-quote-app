@@ -5,6 +5,8 @@ export interface Env {
    * second-location rules are read from it so they are never duplicated in this app.
    */
   PRICING_DB?: D1Database;
+  /** Cloudflare Workers AI: reads customer messages into quote requests (free daily allowance). */
+  AI?: Ai;
   APP_ENV?: string;
   /**
    * "access" (default): Cloudflare Access controls who can open the app; anyone it lets through is an owner.

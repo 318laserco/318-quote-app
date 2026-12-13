@@ -22,7 +22,7 @@ Design doc: https://claude.ai/artifact/FcDRJftLf3rUeqz7Lm2DMN
 - Automated tests against a real local D1 database (61 with Phase 1 quoting).
 
 **Phase 1 (in progress): quote drafting.** Under *Quote drafts*, an employee pastes a customer email,
-lets Claude read it into items (or types them), checks them, and prices it. The engine
+lets the AI (free Cloudflare Workers AI by default; Claude only if a key is saved) read it into items (or types them), checks them, and prices it. The engine
 (`src/lib/quotes/engine.ts`) reads the markup %, quantity tiers and second-location rule live from the
 Price Sheet's D1 database (`PRICING_DB`, read-only), takes each size's cost and stock from S&S, and
 rounds up to the next $0.50 like the Price Sheet's Customer View. All garments in an order combine for

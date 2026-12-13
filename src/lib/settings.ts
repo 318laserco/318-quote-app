@@ -94,7 +94,7 @@ export const SETTINGS_DEFAULTS: { [K in SettingsKey]: Settings<K> } = {
     // 10.5%, chosen by the owner on 2026-12-13 (matches the Dec 8 hoodie quote). Editable under Quote replies.
     salesTaxPercent: 10.5,
   },
-  automation: { emailEnabled: false, mailbox: "318laser@318laserco.com", messengerEnabled: false, dailyAiLimit: 150 },
+  automation: { emailEnabled: false, mailbox: "318laser@318laserco.com", messengerEnabled: false, dailyAiLimit: 50 },
   autoReplies: { enabled: {} },
 };
 

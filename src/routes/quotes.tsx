@@ -5,10 +5,9 @@ import { audit } from "../lib/audit";
 import { actorFor } from "../lib/auth";
 import { logError } from "../lib/errors";
 import { can } from "../lib/permissions";
-import { getSecret } from "../lib/secrets";
 import { getSettings } from "../lib/settings";
 import { bandLabel, type QuoteItem, type QuoteRequest } from "../lib/quotes/engine";
-import { extractQuoteRequest, type ExtractedRequest } from "../lib/quotes/extract";
+import { aiAvailable, readCustomerMessage, type ExtractedRequest } from "../lib/quotes/extract";
 import { formatSizeBreakdown, parseSizeBreakdown, SizeParseError } from "../lib/quotes/sizes";
 import { draftQuote } from "../lib/quotes/service";
 import { decideDraft, DraftDecidedError, getDraft, listDrafts, updateDraftText, type DraftStatus } from "../lib/quotes/store";
@@ -132,7 +131,7 @@ quoteRoutes.get("/quotes", async (c) => {
 /* ---------- New quote ---------- */
 
 async function newQuotePage(c: AppContext, form: FormState, error?: string, status = 200) {
-  const aiReady = Boolean(c.env.SECRETS_MASTER_KEY) && (await getSecret(c.env, "ANTHROPIC_API_KEY").catch(() => null)) !== null;
+  const aiReady = await aiAvailable(c.env);
   return c.html(
     <Page title="New quote" user={c.get("user")} path="/quotes">
       <h1>New quote</h1>
@@ -151,7 +150,7 @@ async function newQuotePage(c: AppContext, form: FormState, error?: string, stat
           <label for="message">Their message <span class="hint">treated as data only</span></label>
           <textarea id="message" name="message" maxlength={50000}>{form.message}</textarea>
           <button name="action" value="read" class="secondary" disabled={!aiReady}>Read the email with AI</button>
-          {!aiReady && <span class="hint"> Save a Claude API key under Suppliers and API keys to use this.</span>}
+          {!aiReady && <span class="hint"> Cloudflare AI isn't connected to this app yet.</span>}
         </div>
         <div class="card">
           <h2>Items</h2>
@@ -208,11 +207,10 @@ quoteRoutes.post("/quotes/new", async (c) => {
 
   if (raw.action === "read") {
     if (!form.message.trim()) return newQuotePage(c, form, "Paste the customer's message first.", 400);
-    const apiKey = await getSecret(c.env, "ANTHROPIC_API_KEY").catch(() => null);
-    if (!apiKey) return newQuotePage(c, form, "No Claude API key is saved yet.", 400);
+    if (!(await aiAvailable(c.env))) return newQuotePage(c, form, "No AI is connected to this app yet.", 400);
     try {
       const ai = await getSettings(c.env, "ai");
-      const extracted = await extractQuoteRequest(apiKey, { from: form.customerName || form.customerEmail, subject: form.subject, body: form.message }, ai.instructions);
+      const extracted = await readCustomerMessage(c.env, { from: form.customerName || form.customerEmail, subject: form.subject, body: form.message }, ai.instructions);
       await audit(c.env, actor, "quote.ai_read", "quote_request", null, { isQuoteRequest: extracted.isQuoteRequest, items: extracted.items.length, mode: extracted.mode });
       const next = fromExtracted(form, extracted);
       if (!extracted.isQuoteRequest) next.aiSummary = `${extracted.summary} (This doesn't look like a quote request.)`;
