@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "318-quote-app",
+  "main": "src/index.tsx",
+  // Kept at the newest date the pinned Wrangler 4.92.0 runtime supports, so local dev and tests run.
+  "compatibility_date": "2026-05-22",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "vars": {
+    "APP_ENV": "production"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "318-quote-app",
+      // Placeholder until the database is created with `npm run cf -- d1 create 318-quote-app` (needs approval).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

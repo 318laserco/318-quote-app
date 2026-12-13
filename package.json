@@ -1,0 +1,29 @@
+{
+  "name": "318-quote-app",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "wrangler dev",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
+    "test": "vitest run",
+    "db:migrate:local": "wrangler d1 migrations apply 318-quote-app --local",
+    "cf": "node --env-file=.env.cloudflare node_modules/wrangler/bin/wrangler.js",
+    "cf:whoami": "npm run cf -- whoami",
+    "cf:build": "npm run cf -- deploy --dry-run --outdir dist"
+  },
+  "dependencies": {
+    "hono": "4.13.26",
+    "zod": "3.25.76"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "4.20260702.1",
+    "@types/node": "22.20.8",
+    "typescript": "5.9.3",
+    "vitest": "4.1.5",
+    "wrangler": "4.92.0"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "type": "module"
+}

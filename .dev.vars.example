@@ -1,0 +1,5 @@
+# Local development only. Copy to .dev.vars (gitignored). Never put real production values here.
+INITIAL_OWNER_EMAIL=owner@example.com
+INITIAL_OWNER_PASSWORD=change-me-locally-123
+# 32 random bytes, base64. Generate with: node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+SECRETS_MASTER_KEY=

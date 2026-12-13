@@ -1,0 +1,38 @@
+import { Hono } from "hono";
+import type { AppEnv } from "./app-types";
+import type { Env } from "./env";
+import { logError } from "./lib/errors";
+import { requireSignIn, sameOriginPosts, securityHeaders } from "./middleware";
+import { authRoutes } from "./routes/auth";
+import { homeRoutes } from "./routes/home";
+import { logRoutes } from "./routes/logs";
+import { settingsRoutes } from "./routes/settings";
+import { supplierRoutes } from "./routes/suppliers";
+import { teamRoutes } from "./routes/team";
+import { CSS } from "./views/style";
+
+export const app = new Hono<AppEnv>();
+
+app.use("*", securityHeaders);
+app.use("*", sameOriginPosts);
+
+app.get("/health", (c) => c.json({ ok: true }));
+app.get("/app.css", (c) => c.body(CSS, 200, { "Content-Type": "text/css; charset=utf-8", "Cache-Control": "public, max-age=300" }));
+
+app.use("*", requireSignIn);
+
+app.route("/", authRoutes);
+app.route("/", homeRoutes);
+app.route("/", teamRoutes);
+app.route("/", supplierRoutes);
+app.route("/", settingsRoutes);
+app.route("/", logRoutes);
+
+app.notFound((c) => c.text("Not found.", 404));
+
+app.onError(async (error, c) => {
+  await logError(c.env, `${c.req.method} ${c.req.path}`, error);
+  return c.text("Something went wrong. It has been recorded in the error log.", 500);
+});
+
+export default { fetch: app.fetch } satisfies ExportedHandler<Env>;
