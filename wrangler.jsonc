@@ -18,8 +18,7 @@
     {
       "binding": "DB",
       "database_name": "318-quote-app",
-      // Placeholder until the database is created with `npm run cf -- d1 create 318-quote-app` (needs approval).
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "4339f059-dcb7-4ef2-844c-cd671bc0443a",
       "migrations_dir": "migrations"
     }
   ]
