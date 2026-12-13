@@ -59,7 +59,7 @@ export const SETTINGS_SCHEMAS = {
     signature: z.string().trim().min(1).max(1000),
     closingSentence: z.string().trim().max(300),
     turnaroundSentence: z.string().trim().max(300),
-    /** null = drafts say "plus tax" instead of a total with tax. */
+    /** null = drafts say "plus tax" instead of a total with tax. Defaults to 10.5. */
     salesTaxPercent: z.coerce.number().finite().min(0).max(25).nullable(),
   }),
   autoReplies: z.object({
@@ -84,7 +84,8 @@ export const SETTINGS_DEFAULTS: { [K in SettingsKey]: Settings<K> } = {
     signature: "318laserco.com\n(318) 588-6549\n204 N Main St\nSpringhill LA, 71075",
     closingSentence: "If that works for you, we'll get started on the artwork!",
     turnaroundSentence: "Our turnaround time is 7 to 10 business days!",
-    salesTaxPercent: null,
+    // 10.5%, chosen by the owner on 2026-12-13 (matches the Dec 8 hoodie quote). Editable under Quote replies.
+    salesTaxPercent: 10.5,
   },
   autoReplies: { enabled: {} },
 };

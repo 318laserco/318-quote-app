@@ -97,6 +97,7 @@ describe("quoting from the Price Sheet and S&S", () => {
     expect(html).toContain("Ready to approve");
     expect(html).toContain("you&#39;d be looking at $27.50 each for S–XL and $30.50 for 2XL!");
     expect(html).toContain("$1,106.00");
+    expect(html).toContain("You&#39;d be looking at about $1,222.13 for your total! That price includes taxes.");
     expect(html).toContain("36–50");
     expect(html).not.toMatch(/11\.6|13\.1/);
     const audit = await t.env.DB.prepare("SELECT details_json FROM audit_log WHERE action = 'quote.priced' AND entity_id = ?").bind(String(id)).first<{ details_json: string }>();
