@@ -43,4 +43,7 @@ Use `npm run cf -- ...` (loads `.env.cloudflare`, gitignored) for anything touch
 - `src/lib/secrets.ts`: AES-GCM encrypted API keys (`getSecret` is server-only).
 - `src/lib/settings.ts`: typed settings (zod), defaults, product and reply categories.
 - `src/lib/audit.ts`, `errors.ts`: audit and error logs, credential redaction.
+- `src/lib/pricing/price-sheet.ts`: reads Price Sheet tiers from `PRICING_DB` (read-only) and mirrors its formula.
+- `src/lib/suppliers/ss-activewear.ts`: S&S cost and stock per size (server-only; costs never leave the engine).
+- `src/lib/quotes/*`: engine (deterministic prices and flags), draft wording, AI email reading (no prices), storage.
 - `src/routes/*`: pages. `src/views/*`: layout and CSS.

@@ -6,6 +6,7 @@ import { requireSignIn, sameOriginPosts, securityHeaders } from "./middleware";
 import { authRoutes } from "./routes/auth";
 import { homeRoutes } from "./routes/home";
 import { logRoutes } from "./routes/logs";
+import { quoteRoutes } from "./routes/quotes";
 import { settingsRoutes } from "./routes/settings";
 import { supplierRoutes } from "./routes/suppliers";
 import { teamRoutes } from "./routes/team";
@@ -23,6 +24,7 @@ app.use("*", requireSignIn);
 
 app.route("/", authRoutes);
 app.route("/", homeRoutes);
+app.route("/", quoteRoutes);
 app.route("/", teamRoutes);
 app.route("/", supplierRoutes);
 app.route("/", settingsRoutes);

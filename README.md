@@ -19,10 +19,17 @@ Design doc: https://claude.ai/artifact/FcDRJftLf3rUeqz7Lm2DMN
 - Append-only audit log (enforced by database triggers) and an error log with "mark resolved".
 - Settings screens: team, suppliers, profit margins, AI instructions, automatic replies (all off;
   pricing, wholesale, complaint and refund replies can never be automatic), business details.
-- 36 automated tests against a real local D1 database.
+- Automated tests against a real local D1 database (61 with Phase 1 quoting).
 
-Phase 1 adds the Microsoft 365 inbox connection (drafts only), the quote engine built on the Price
-Sheet's existing pricing, and live S&S stock checks.
+**Phase 1 (in progress): quote drafting.** Under *Quote drafts*, an employee pastes a customer email,
+lets Claude read it into items (or types them), checks them, and prices it. The engine
+(`src/lib/quotes/engine.ts`) reads the markup %, quantity tiers and second-location rule live from the
+Price Sheet's D1 database (`PRICING_DB`, read-only), takes each size's cost and stock from S&S, and
+rounds up to the next $0.50 like the Price Sheet's Customer View. All garments in an order combine for
+the tier; hats combine separately; options to compare are priced at their own quantity. Anything it
+can't price is flagged and left out of the prices. The reply draft (`src/lib/quotes/draft.ts`) follows
+318's own quote emails and waits for an employee to approve it; nothing is sent from the app yet.
+Still to come in Phase 1: the Microsoft 365 inbox connection (drafts only).
 
 ## Commands
 

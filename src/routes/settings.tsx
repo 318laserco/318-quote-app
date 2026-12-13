@@ -39,7 +39,7 @@ async function marginsPage(c: AppContext, error?: string) {
   return c.html(
     <Page title="Profit margins" user={c.get("user")} path="/settings/margins">
       <h1>Profit margins</h1>
-      <p class="lead">Any quote under its minimum margin is blocked and sent to manual review. Until a minimum is set, every quote goes to review.</p>
+      <p class="lead">Quote prices come from the Price Sheet's markup and quantity tiers, which are the floor. Set a minimum here only if you want an extra check: any size priced under it is left unpriced and sent to manual review.</p>
       <Notice kind="ok" text={noticeFrom(c)} />
       <Notice kind="error" text={error} />
       {locked && <Notice kind="warn" text="Only an owner can change margins." />}
@@ -72,6 +72,44 @@ savable("/settings/margins", "margins", "margins.manage", (f) => {
   const overall = f.minimumMarginPercent?.trim();
   return { minimumMarginPercent: overall ? overall : null, categoryMinimums };
 }, marginsPage);
+
+/* ---------- Quote replies (owner edits; tax affects totals) ---------- */
+
+async function quoteRepliesPage(c: AppContext, error?: string) {
+  const s = await getSettings(c.env, "quoteReplies");
+  const locked = disabledUnless(c, "margins.manage");
+  return c.html(
+    <Page title="Quote replies" user={c.get("user")} path="/settings/quote-replies">
+      <h1>Quote replies</h1>
+      <p class="lead">Fixed wording added to every quote draft. Prices always come from the Price Sheet.</p>
+      <Notice kind="ok" text={noticeFrom(c)} />
+      <Notice kind="error" text={error} />
+      {locked && <Notice kind="warn" text="Only an owner can change these." />}
+      <form method="post" action="/settings/quote-replies" class="card">
+        <fieldset disabled={locked} style="border:0;padding:0;margin:0">
+          <label for="signature">Signature <span class="hint">goes under "Thanks,"</span></label>
+          <textarea id="signature" name="signature" maxlength={1000} style="min-height:110px">{s.signature}</textarea>
+          <label for="closingSentence">Closing sentence <span class="hint">after the prices; blank to leave out</span></label>
+          <input id="closingSentence" name="closingSentence" type="text" maxlength={300} value={s.closingSentence} />
+          <label for="turnaroundSentence">Turnaround sentence <span class="hint">added when the customer asks how long it takes</span></label>
+          <input id="turnaroundSentence" name="turnaroundSentence" type="text" maxlength={300} value={s.turnaroundSentence} />
+          <label for="salesTaxPercent">Sales tax, percent <span class="hint">blank: drafts say "plus tax"; set: drafts give a total with tax</span></label>
+          <input id="salesTaxPercent" name="salesTaxPercent" type="number" min="0" max="25" step="0.001" value={s.salesTaxPercent ?? ""} />
+          <button>Save quote replies</button>
+        </fieldset>
+      </form>
+    </Page>,
+    error ? 400 : 200,
+  );
+}
+
+settingsRoutes.get("/settings/quote-replies", requirePermission("settings.view"), (c) => quoteRepliesPage(c));
+savable("/settings/quote-replies", "quoteReplies", "margins.manage", (f) => ({
+  signature: (f.signature ?? "").replace(/\r\n/g, "\n"),
+  closingSentence: f.closingSentence ?? "",
+  turnaroundSentence: f.turnaroundSentence ?? "",
+  salesTaxPercent: f.salesTaxPercent?.trim() ? f.salesTaxPercent.trim() : null,
+}), quoteRepliesPage);
 
 /* ---------- AI instructions (owner or manager) ---------- */
 

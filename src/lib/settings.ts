@@ -48,9 +48,19 @@ export const SETTINGS_SCHEMAS = {
     flagForReviewAboveQuantity: z.coerce.number().int().min(1).max(100_000),
   }),
   margins: z.object({
-    /** null = not configured yet: every quote goes to manual review until an owner sets it. */
+    /**
+     * Optional extra floor on top of the Price Sheet. null (the default, per the owner on 2026-12-13)
+     * means the Price Sheet's markup and tiers are the floor.
+     */
     minimumMarginPercent: percent.nullable(),
     categoryMinimums: z.record(productCategory, percent).default({}),
+  }),
+  quoteReplies: z.object({
+    signature: z.string().trim().min(1).max(1000),
+    closingSentence: z.string().trim().max(300),
+    turnaroundSentence: z.string().trim().max(300),
+    /** null = drafts say "plus tax" instead of a total with tax. */
+    salesTaxPercent: z.coerce.number().finite().min(0).max(25).nullable(),
   }),
   autoReplies: z.object({
     enabled: z.record(replyCategory, z.boolean()).default({}),
@@ -70,6 +80,12 @@ export const SETTINGS_DEFAULTS: { [K in SettingsKey]: Settings<K> } = {
   general: { businessName: "318 Laser & Apparel", timezone: "America/Chicago" },
   ai: { instructions: "", messengerWaitSeconds: 45, flagForReviewAboveQuantity: 500 },
   margins: { minimumMarginPercent: null, categoryMinimums: {} },
+  quoteReplies: {
+    signature: "318laserco.com\n(318) 588-6549\n204 N Main St\nSpringhill LA, 71075",
+    closingSentence: "If that works for you, we'll get started on the artwork!",
+    turnaroundSentence: "Our turnaround time is 7 to 10 business days!",
+    salesTaxPercent: null,
+  },
   autoReplies: { enabled: {} },
 };
 

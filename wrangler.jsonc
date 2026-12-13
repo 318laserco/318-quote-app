@@ -20,6 +20,13 @@
       "database_name": "318-quote-app",
       "database_id": "4339f059-dcb7-4ef2-844c-cd671bc0443a",
       "migrations_dir": "migrations"
+    },
+    {
+      // The Price Sheet's database (Worker 318-pricing). Read-only from this app: never migrate or write it from here.
+      "binding": "PRICING_DB",
+      "database_name": "318-pricing",
+      "database_id": "421f61ae-16ba-49e2-8bb5-4bcb50929a0a",
+      "migrations_dir": "price-sheet-migrations-not-managed-here"
     }
   ]
 }

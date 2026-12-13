@@ -1,5 +1,10 @@
 export interface Env {
   DB: D1Database;
+  /**
+   * The Price Sheet's own D1 database (318-pricing), read-only here: markup %, quantity tiers and
+   * second-location rules are read from it so they are never duplicated in this app.
+   */
+  PRICING_DB?: D1Database;
   APP_ENV?: string;
   /**
    * "access" (default): Cloudflare Access controls who can open the app; anyone it lets through is an owner.
