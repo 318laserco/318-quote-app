@@ -17,7 +17,7 @@ export async function createTestEnv() {
     stdio: "pipe",
     env: { ...process.env, CI: "1", WRANGLER_SEND_METRICS: "false" },
   });
-  const proxy = await getPlatformProxy<Env>({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") } });
+  const proxy = await getPlatformProxy<Env>({ configPath: "wrangler.jsonc", persist: { path: join(dir, "v3") }, remoteBindings: false });
   const env: Env = {
     ...proxy.env,
     AUTH_MODE: "password",

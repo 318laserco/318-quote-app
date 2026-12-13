@@ -59,8 +59,8 @@ async function render(c: AppContext, error?: string) {
         <SecretTable secrets={all.filter((s) => s.name.startsWith("SS_"))} editable={editable} tz={tz} />
       </div>
       <div class="card">
-        <h2>Claude (AI)</h2>
-        <p class="hint">Used only to read a customer's email into a quote request. Without it, employees fill in the items by hand.</p>
+        <h2>Claude (optional)</h2>
+        <p class="hint">Not needed. Customer messages are read by Cloudflare's built-in AI, which is free up to a daily allowance. Save a Claude key here only if you ever want the paid Claude model instead.</p>
         <SecretTable secrets={all.filter((s) => s.name === "ANTHROPIC_API_KEY")} editable={editable} tz={tz} />
       </div>
       <div class="card">

@@ -16,6 +16,8 @@
     "ACCESS_TEAM_DOMAIN": "frosty-sky-8920.cloudflareaccess.com",
     "ACCESS_AUD": "c94d212e919468fe488c84e7aa05f53d6d7d3f7582b09ca9d7fd7bc760d91854"
   },
+  // Cloudflare Workers AI reads customer messages (free daily allowance on the 318 account).
+  "ai": { "binding": "AI" },
   "d1_databases": [
     {
       "binding": "DB",

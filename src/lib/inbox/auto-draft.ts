@@ -3,7 +3,7 @@ import { audit, type Actor } from "../audit";
 import { logError } from "../errors";
 import { getSecret } from "../secrets";
 import { getSettings } from "../settings";
-import { extractQuoteRequest, type ExtractedRequest } from "../quotes/extract";
+import { aiAvailable, readCustomerMessage, type CustomerMessage, type ExtractedRequest } from "../quotes/extract";
 import { draftQuote, requestFromExtracted } from "../quotes/service";
 import type { DraftChannel } from "../quotes/store";
 import { DeltaExpiredError, graphCredentials, graphToken, initialDeltaUrl, readDelta, toInbound } from "./graph";
@@ -22,7 +22,7 @@ const MESSAGES_PER_RUN = 3;
 const DAY = 24 * 60 * 60 * 1000;
 const LOCK_MS = 5 * 60 * 1000;
 
-export type Extract = (apiKey: string, message: { from: string; subject: string; body: string }, extraInstructions: string) => Promise<ExtractedRequest>;
+export type Extract = (env: Env, message: CustomerMessage, extraInstructions: string) => Promise<ExtractedRequest>;
 export type AutomationDeps = { extract?: Extract };
 export type RunSummary = { emailsSaved: number; drafted: number; notQuote: number; failed: number; skippedReason?: string };
 
@@ -93,7 +93,7 @@ async function nextUnits(env: Env, now: number, email: boolean, messenger: boole
 
 const CHANNEL_LABEL: Record<DraftChannel, string> = { manual: "Manual", email: "Email", messenger: "Messenger", sms: "Text" };
 
-async function processUnit(env: Env, unit: Unit, apiKey: string, instructions: string, extract: Extract): Promise<"drafted" | "not_quote" | "failed"> {
+async function processUnit(env: Env, unit: Unit, instructions: string, extract: Extract): Promise<"drafted" | "not_quote" | "failed"> {
   const ids = unit.rows.map((r) => r.id);
   const first = unit.rows[0]!;
   const body = unit.rows.map((r) => r.body).join("\n\n");
@@ -103,7 +103,7 @@ async function processUnit(env: Env, unit: Unit, apiKey: string, instructions: s
     if (senderName) await env.DB.batch(ids.map((id) => env.DB.prepare("UPDATE inbound_messages SET sender_name = ? WHERE id = ?").bind(senderName.slice(0, 200), id)));
   }
   try {
-    const extracted = await extract(apiKey, { from: senderName || first.senderAddress, subject: first.subject, body }, instructions);
+    const extracted = await extract(env, { from: senderName || first.senderAddress, subject: first.subject, body }, instructions);
     await audit(env, AUTO_ACTOR, "inbox.ai_read", "inbound_message", String(first.id), { channel: unit.channel, messages: ids.length, isQuoteRequest: extracted.isQuoteRequest, items: extracted.items.length });
     if (!extracted.isQuoteRequest) {
       await finishInbound(env, ids, "not_quote", extracted.summary);
@@ -156,14 +156,13 @@ export async function runAutomation(env: Env, now = Date.now(), deps: Automation
     const ai = await getSettings(env, "ai");
     const units = await nextUnits(env, now, settings.emailEnabled, settings.messengerEnabled, ai.messengerWaitSeconds, Math.min(MESSAGES_PER_RUN, remaining));
     if (!units.length) return summary;
-    const apiKey = await getSecret(env, "ANTHROPIC_API_KEY").catch(() => null);
-    if (!apiKey) {
-      await reportOnce(env, "ai.error", "auto_draft.ai_key", new Error("No Claude API key is saved, so new messages are waiting unread."));
-      return { ...summary, skippedReason: "No Claude API key." };
+    if (!deps.extract && !(await aiAvailable(env))) {
+      await reportOnce(env, "ai.error", "auto_draft.ai", new Error("No AI is connected (Cloudflare Workers AI binding missing), so new messages are waiting unread."));
+      return { ...summary, skippedReason: "No AI connected." };
     }
     await deleteState(env, "ai.error");
     for (const unit of units) {
-      const outcome = await processUnit(env, unit, apiKey, ai.instructions, deps.extract ?? extractQuoteRequest);
+      const outcome = await processUnit(env, unit, ai.instructions, deps.extract ?? readCustomerMessage);
       if (outcome === "drafted") summary.drafted++;
       else if (outcome === "not_quote") summary.notQuote++;
       else summary.failed++;

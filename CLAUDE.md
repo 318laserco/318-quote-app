@@ -46,6 +46,8 @@ Use `npm run cf -- ...` (loads `.env.cloudflare`, gitignored) for anything touch
 - `src/lib/pricing/price-sheet.ts`: reads Price Sheet tiers from `PRICING_DB` (read-only) and mirrors its formula.
 - `src/lib/suppliers/ss-activewear.ts`: S&S cost and stock per size (server-only; costs never leave the engine).
 - `src/lib/quotes/*`: engine (deterministic prices and flags), draft wording, AI email reading (no prices), storage.
+  The AI is Cloudflare Workers AI (`AI` binding, free daily allowance; owner doesn't want to pay for Claude). Claude is
+  used only if an `ANTHROPIC_API_KEY` is saved. Tests run with `remoteBindings: false` and fake the `AI` binding.
 - `src/lib/inbox/*`: automatic drafting. `graph.ts` reads the M365 inbox (Graph delta, app-only Mail.Read scoped to
   one mailbox by Exchange RBAC; never sends or changes mail), Google Voice texts arrive as email from
   `txt.voice.google.com` and become channel `sms`; `messenger.ts` checks Meta webhook signatures; `auto-draft.ts`

@@ -113,11 +113,22 @@ describe("quoting from the Price Sheet and S&S", () => {
     expect(await res.text()).toContain("Item 1: Couldn&#39;t read");
   });
 
-  it("won't read an email with AI until a Claude key is saved", async () => {
-    const page = await (await get("/quotes/new")).text();
-    expect(page).toContain("Save a Claude API key");
-    const res = await post("/quotes/new", { action: "read", message: "How much for 40 hoodies?" });
+  it("won't read an email with AI when no AI is connected", async () => {
+    const env = { ...t.env, AI: undefined };
+    const page = await (await request(env, "GET", "/quotes/new", { cookie: owner })).text();
+    expect(page).toContain("Cloudflare AI isn&#39;t connected");
+    const res = await request(env, "POST", "/quotes/new", { cookie: owner, form: { action: "read", message: "How much for 40 hoodies?" } });
     expect(res.status).toBe(400);
+  });
+
+  it("fills the form from the free Cloudflare AI without any Claude key", async () => {
+    const answer = { isQuoteRequest: true, customerName: "Dee", mode: "order", questions: [], askedAboutTurnaround: false, summary: "Hoodies.", items: [{ kind: "garment", description: "black hoodies", brand: "Gildan", style: "18500", color: "Black", locations: 1, sizes: [], quantity: 40 }] };
+    const env = { ...t.env, AI: { run: async () => ({ response: answer }) } as unknown as Ai };
+    const res = await request(env, "POST", "/quotes/new", { cookie: owner, form: { action: "read", message: "How much for 40 black Gildan 18500 hoodies?" } });
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('value="18500"');
+    expect(html).toContain('value="Dee"');
   });
 
   it("lists drafts newest first", async () => {

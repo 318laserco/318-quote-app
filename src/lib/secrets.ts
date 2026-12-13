@@ -18,7 +18,7 @@ export const SECRET_NAMES = {
   META_APP_SECRET: "Meta app secret, used to check that Messenger webhooks really come from Facebook",
   META_VERIFY_TOKEN: "Messenger webhook verify token (any long random text; enter the same in the Meta app)",
   META_PAGE_ACCESS_TOKEN: "Facebook Page access token, used only to look up a customer's name",
-  ANTHROPIC_API_KEY: "Claude API key, used only to read customer emails into quote requests",
+  ANTHROPIC_API_KEY: "Optional, paid: Claude API key. Leave empty to use the free Cloudflare AI",
 } as const;
 export type SecretName = keyof typeof SECRET_NAMES;
 
