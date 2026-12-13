@@ -12,6 +12,12 @@ import { audit, type Actor } from "./audit";
 export const SECRET_NAMES = {
   SS_ACCOUNT_NUMBER: "Account number used to sign in to the S&S Activewear API",
   SS_API_KEY: "S&S Activewear API key",
+  MS_TENANT_ID: "Microsoft 365 tenant (directory) ID",
+  MS_CLIENT_ID: "Microsoft 365 app registration client ID",
+  MS_CLIENT_SECRET: "Microsoft 365 app registration client secret",
+  META_APP_SECRET: "Meta app secret, used to check that Messenger webhooks really come from Facebook",
+  META_VERIFY_TOKEN: "Messenger webhook verify token (any long random text; enter the same in the Meta app)",
+  META_PAGE_ACCESS_TOKEN: "Facebook Page access token, used only to look up a customer's name",
   ANTHROPIC_API_KEY: "Claude API key, used only to read customer emails into quote requests",
 } as const;
 export type SecretName = keyof typeof SECRET_NAMES;

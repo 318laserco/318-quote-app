@@ -62,6 +62,13 @@ export const SETTINGS_SCHEMAS = {
     /** null = drafts say "plus tax" instead of a total with tax. Defaults to 10.5. */
     salesTaxPercent: z.coerce.number().finite().min(0).max(25).nullable(),
   }),
+  automation: z.object({
+    emailEnabled: z.boolean(),
+    mailbox: z.string().trim().email().max(320),
+    messengerEnabled: z.boolean(),
+    /** Most customer messages the AI may read in 24 hours, so a flood of spam can't run up costs. */
+    dailyAiLimit: z.coerce.number().int().min(1).max(5000),
+  }),
   autoReplies: z.object({
     enabled: z.record(replyCategory, z.boolean()).default({}),
   }).superRefine((value, ctx) => {
@@ -87,6 +94,7 @@ export const SETTINGS_DEFAULTS: { [K in SettingsKey]: Settings<K> } = {
     // 10.5%, chosen by the owner on 2026-12-13 (matches the Dec 8 hoodie quote). Editable under Quote replies.
     salesTaxPercent: 10.5,
   },
+  automation: { emailEnabled: false, mailbox: "318laser@318laserco.com", messengerEnabled: false, dailyAiLimit: 150 },
   autoReplies: { enabled: {} },
 };
 

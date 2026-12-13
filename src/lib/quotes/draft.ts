@@ -21,6 +21,8 @@ export type DraftInput = {
   /** Questions for missing details, from the employee or the AI reading. Never prices. */
   questions: string[];
   askedAboutTurnaround: boolean;
+  /** Messenger and text replies are chat messages: no email signature block. */
+  channel?: "manual" | "email" | "messenger" | "sms";
 };
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -76,6 +78,6 @@ export function composeDraft(input: DraftInput, settings: ReplySettings): string
   if (questions.length) paragraphs.push(questions.join(" "));
   if (input.askedAboutTurnaround && settings.turnaroundSentence.trim()) paragraphs.push(settings.turnaroundSentence.trim());
   if (settings.closingSentence.trim() && result.lines.some((line) => line.priced)) paragraphs.push(settings.closingSentence.trim());
-  paragraphs.push(`Thanks,\n\n${settings.signature.trim()}`);
+  paragraphs.push(input.channel === "messenger" || input.channel === "sms" ? "Thanks!" : `Thanks,\n\n${settings.signature.trim()}`);
   return paragraphs.filter(Boolean).join("\n\n");
 }

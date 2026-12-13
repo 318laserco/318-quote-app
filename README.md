@@ -53,3 +53,17 @@ npm run cf:build          # bundle without deploying
    Allow policy listing the owners' emails (login method: one-time PIN). Put the team domain and the
    application's AUD tag in `ACCESS_TEAM_DOMAIN` and `ACCESS_AUD` in `wrangler.jsonc`, then deploy again.
 7. Add the workers.dev URL to the hub dashboard with its "add link" button.
+
+## Automatic drafting (Phase 2)
+
+Every minute a cron run reads new customer messages and saves quote drafts. Nothing is sent; every draft waits for approval.
+
+- **Email:** Microsoft Graph delta on the inbox of the mailbox in Settings > Automatic drafting. Needs an Entra app
+  registration (Mail.Read application permission granted only through Exchange RBAC for Applications, scoped to that
+  mailbox) with its tenant ID, client ID and secret saved under Suppliers and API keys.
+- **Google Voice texts:** turn on Voice > Settings > Messages > Forward messages to email, then forward those emails
+  (from `txt.voice.google.com`) to the business mailbox with a Gmail filter. They are drafted as text replies.
+- **Messenger:** Meta webhook at `/webhooks/messenger` (signed with the app secret; Cloudflare Access must bypass
+  `/webhooks/*`). Messages are drafted once the customer has been quiet for the wait set under AI instructions.
+- Incoming messages lists everything seen, with retry and "write a quote by hand".
+- A daily AI read limit caps cost.
