@@ -18,7 +18,7 @@ homeRoutes.get("/", async (c) => {
   return c.html(
     <Page title="Overview" user={user} path="/">
       <h1>Overview</h1>
-      <p class="lead">The customer inbox, AI drafts and quotes arrive in Phase 1. This is the foundation they run on.</p>
+      <p class="lead">Start a quote from a customer email under <a href="/quotes">Quote drafts</a>. Every reply waits for an employee to approve it.</p>
       <Notice kind="ok" text={noticeFrom(c)} />
       {showSetup && (
         <div class="grid">

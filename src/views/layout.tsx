@@ -4,12 +4,13 @@ import { can, ROLE_LABELS, type Permission } from "../lib/permissions";
 
 type NavItem = { href: string; label: string; permission: Permission };
 const NAV: { heading: string; items: NavItem[] }[] = [
-  { heading: "Work", items: [{ href: "/", label: "Overview", permission: "inbox.work" }] },
+  { heading: "Work", items: [{ href: "/", label: "Overview", permission: "inbox.work" }, { href: "/quotes", label: "Quote drafts", permission: "inbox.work" }] },
   {
     heading: "Settings",
     items: [
       { href: "/settings/team", label: "Team and access", permission: "team.manage" },
-      { href: "/settings/suppliers", label: "Suppliers", permission: "suppliers.view" },
+      { href: "/settings/suppliers", label: "Suppliers and API keys", permission: "suppliers.view" },
+      { href: "/settings/quote-replies", label: "Quote replies", permission: "settings.view" },
       { href: "/settings/margins", label: "Profit margins", permission: "settings.view" },
       { href: "/settings/ai", label: "AI instructions", permission: "ai.manage" },
       { href: "/settings/auto-replies", label: "Automatic replies", permission: "settings.view" },

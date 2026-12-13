@@ -12,6 +12,7 @@ import { audit, type Actor } from "./audit";
 export const SECRET_NAMES = {
   SS_ACCOUNT_NUMBER: "Account number used to sign in to the S&S Activewear API",
   SS_API_KEY: "S&S Activewear API key",
+  ANTHROPIC_API_KEY: "Claude API key, used only to read customer emails into quote requests",
 } as const;
 export type SecretName = keyof typeof SECRET_NAMES;
 
