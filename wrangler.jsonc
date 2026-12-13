@@ -11,8 +11,8 @@
     // Cloudflare Access protects the app; anyone it lets in is treated as an owner. Set "password" to use the app's own employee accounts.
     "AUTH_MODE": "access",
     // Filled in after the Access application is created (Zero Trust > Access > Applications).
-    "ACCESS_TEAM_DOMAIN": "",
-    "ACCESS_AUD": ""
+    "ACCESS_TEAM_DOMAIN": "frosty-sky-8920.cloudflareaccess.com",
+    "ACCESS_AUD": "c94d212e919468fe488c84e7aa05f53d6d7d3f7582b09ca9d7fd7bc760d91854"
   },
   "d1_databases": [
     {
